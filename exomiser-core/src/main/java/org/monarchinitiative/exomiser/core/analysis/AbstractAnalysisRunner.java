@@ -425,16 +425,21 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
         logger.info("Post-scoring blended BOQA: {} candidate results", candidateResults.size());
         PatientAnalysisResult patientAnalysisResult = new PatientAnalysisResult(patientData, candidateResults);
         Path outputDir = Path.of(System.getProperty("user.home"))
-                .resolve(".boqa_exomiser_output")
-                .resolve("exp_5_varscore0p9_with_plain_and_prior")
-                .resolve("single_files");
+                .resolve(".boqa_exomiser_run")
+                // TODO this is a hack to have different runs!
+                .resolve(System.getenv("EXOBOQA_RUN_ID"))
+                .resolve("single_result_files");
 
         Path outputFile = outputDir.resolve(patientData.getID() + "_post_scoring.json");
 
         try {
             Files.createDirectories(outputDir);
-            new JsonResultWriter().minimalisticWriteResults(
+            new JsonResultWriter().writeResults(
                     List.of(patientAnalysisResult),
+                    null,
+                    null,
+                    null,
+                    null,
                     outputFile,
                     false);
         } catch (IOException e) {
