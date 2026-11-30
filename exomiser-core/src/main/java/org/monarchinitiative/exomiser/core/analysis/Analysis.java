@@ -61,7 +61,7 @@ public record Analysis(
         InheritanceModeOptions inheritanceModeOptions,
         Set<FrequencySource> frequencySources,
         Set<PathogenicitySource> pathogenicitySources,
-        boolean postScoringBlendedBoqa,
+        boolean blendedBoqa,
         @JsonProperty("steps")
         List<AnalysisStep> analysisSteps
 ) {
@@ -128,7 +128,7 @@ public record Analysis(
                 .analysisMode(analysisMode)
                 .frequencySources(frequencySources)
                 .pathogenicitySources(pathogenicitySources)
-                .postScoringBlendedBoqa(postScoringBlendedBoqa)
+                .blendedBoqa(blendedBoqa)
                 .steps(analysisSteps);
     }
 
@@ -138,7 +138,7 @@ public record Analysis(
         private InheritanceModeOptions inheritanceModeOptions = InheritanceModeOptions.empty();
         private Set<FrequencySource> frequencySources = EnumSet.noneOf(FrequencySource.class);
         private Set<PathogenicitySource> pathogenicitySources = EnumSet.noneOf(PathogenicitySource.class);
-        private boolean postScoringBlendedBoqa;
+        private boolean blendedBoqa;
         private List<AnalysisStep> analysisSteps = new ArrayList<>();
 
         public Analysis build() {
@@ -147,7 +147,7 @@ public record Analysis(
                     inheritanceModeOptions,
                     frequencySources,
                     pathogenicitySources,
-                    postScoringBlendedBoqa,
+                    blendedBoqa,
                     analysisSteps
             );
         }
@@ -179,8 +179,8 @@ public record Analysis(
             return this;
         }
 
-        public Builder postScoringBlendedBoqa(boolean postScoringBlendedBoqa) {
-            this.postScoringBlendedBoqa = postScoringBlendedBoqa;
+        public Builder blendedBoqa(boolean blendedBoqa) {
+            this.blendedBoqa = blendedBoqa;
             return this;
         }
 

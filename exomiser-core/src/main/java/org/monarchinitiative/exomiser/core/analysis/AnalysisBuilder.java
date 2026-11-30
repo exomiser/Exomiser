@@ -102,8 +102,8 @@ public class AnalysisBuilder implements FluentAnalysisBuilder<Analysis> {
         return this;
     }
 
-    public AnalysisBuilder postScoringBlendedBoqa(boolean postScoringBlendedBoqa) {
-        builder.postScoringBlendedBoqa(postScoringBlendedBoqa);
+    public AnalysisBuilder blendedBoqa(boolean blendedBoqa) {
+        builder.blendedBoqa(blendedBoqa);
         return this;
     }
 

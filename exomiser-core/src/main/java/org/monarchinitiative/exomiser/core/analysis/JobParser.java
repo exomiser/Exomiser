@@ -186,7 +186,7 @@ public class JobParser {
                 .analysisMode(parseAnalysisMode(protoAnalysis.getAnalysisMode()))
                 .frequencySources(frequencySources)
                 .pathogenicitySources(pathogenicitySources)
-                .postScoringBlendedBoqa(protoAnalysis.getPostScoringBlendedBoqa());
+                .blendedBoqa(protoAnalysis.getBlendedBoqa());
 
         for (AnalysisProto.AnalysisStep analysisStep : protoAnalysis.getStepsList()) {
             addAnalysisStep(analysisBuilder, inheritanceModeOptions, frequencySources, pathogenicitySources, analysisStep);

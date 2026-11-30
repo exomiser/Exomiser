@@ -410,7 +410,7 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
     }
 
     private void runBlendedBoqa(Analysis analysis, Sample sample, List<Gene> genes) {
-        if (!analysis.postScoringBlendedBoqa()) {
+        if (!analysis.blendedBoqa()) {
             return;
         }
         if (blendedBoqa == null) {

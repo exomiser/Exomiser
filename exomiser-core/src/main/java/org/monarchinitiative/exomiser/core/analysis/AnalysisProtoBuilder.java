@@ -105,8 +105,8 @@ public class AnalysisProtoBuilder implements FluentAnalysisBuilder<AnalysisProto
         return this;
     }
 
-    public AnalysisProtoBuilder postScoringBlendedBoqa(boolean postScoringBlendedBoqa) {
-        builder.setPostScoringBlendedBoqa(postScoringBlendedBoqa);
+    public AnalysisProtoBuilder blendedBoqa(boolean blendedBoqa) {
+        builder.setBlendedBoqa(blendedBoqa);
         return this;
     }
 
