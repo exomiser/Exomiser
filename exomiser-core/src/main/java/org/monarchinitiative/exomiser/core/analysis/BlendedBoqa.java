@@ -6,7 +6,7 @@ import org.monarchinitiative.phenol.ontology.data.Ontology;
 import org.springframework.stereotype.Component;
 
 @Component
-record PostScoringBlendedBoqaSupport(
+record BlendedBoqa(
         PriorityService priorityService,
         Ontology hpo,
         HpoDiseases hpoDiseases

@@ -49,15 +49,15 @@ public class AnalysisFactory {
     private final GenomeAnalysisServiceProvider genomeAnalysisServiceProvider;
     private final PriorityFactory priorityFactory;
     private final OntologyService ontologyService;
-    private final PostScoringBlendedBoqaSupport postScoringBlendedBoqaSupport;
+    private final BlendedBoqa blendedBoqa;
 
     @Autowired
     public AnalysisFactory(GenomeAnalysisServiceProvider genomeAnalysisServiceProvider, PriorityFactory priorityFactory,
-                           OntologyService ontologyService, PostScoringBlendedBoqaSupport postScoringBlendedBoqaSupport) {
+                           OntologyService ontologyService, BlendedBoqa blendedBoqa) {
         this.genomeAnalysisServiceProvider = genomeAnalysisServiceProvider;
         this.priorityFactory = priorityFactory;
         this.ontologyService = ontologyService;
-        this.postScoringBlendedBoqaSupport = postScoringBlendedBoqaSupport;
+        this.blendedBoqa = blendedBoqa;
     }
 
     public AnalysisFactory(GenomeAnalysisServiceProvider genomeAnalysisServiceProvider, PriorityFactory priorityFactory,
@@ -72,9 +72,9 @@ public class AnalysisFactory {
         GenomeAnalysisService genomeAnalysisService = genomeAnalysisServiceProvider.get(genomeAssembly);
 
         return switch (analysisMode) {
-            case FULL -> new SimpleAnalysisRunner(genomeAnalysisService, postScoringBlendedBoqaSupport);
+            case FULL -> new SimpleAnalysisRunner(genomeAnalysisService, blendedBoqa);
             // PASS_ONLY takes up the least RAM
-            case PASS_ONLY -> new PassOnlyAnalysisRunner(genomeAnalysisService, postScoringBlendedBoqaSupport);
+            case PASS_ONLY -> new PassOnlyAnalysisRunner(genomeAnalysisService, blendedBoqa);
         };
     }
 

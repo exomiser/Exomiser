@@ -40,8 +40,8 @@ class SimpleAnalysisRunner extends AbstractAnalysisRunner {
         this(genomeAnalysisService, null);
     }
 
-    SimpleAnalysisRunner(GenomeAnalysisService genomeAnalysisService, PostScoringBlendedBoqaSupport postScoringBlendedBoqaSupport) {
-        super(genomeAnalysisService, new SimpleVariantFilterRunner(), new SimpleGeneFilterRunner(), postScoringBlendedBoqaSupport);
+    SimpleAnalysisRunner(GenomeAnalysisService genomeAnalysisService, BlendedBoqa blendedBoqa) {
+        super(genomeAnalysisService, new SimpleVariantFilterRunner(), new SimpleGeneFilterRunner(), blendedBoqa);
     }
 
     @Override

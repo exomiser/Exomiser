@@ -41,8 +41,8 @@ class PassOnlyAnalysisRunner extends AbstractAnalysisRunner {
         this(genomeAnalysisService, null);
     }
 
-    PassOnlyAnalysisRunner(GenomeAnalysisService genomeAnalysisService, PostScoringBlendedBoqaSupport postScoringBlendedBoqaSupport) {
-        super(genomeAnalysisService, new SparseVariantFilterRunner(), new SimpleGeneFilterRunner(), postScoringBlendedBoqaSupport);
+    PassOnlyAnalysisRunner(GenomeAnalysisService genomeAnalysisService, BlendedBoqa blendedBoqa) {
+        super(genomeAnalysisService, new SparseVariantFilterRunner(), new SimpleGeneFilterRunner(), blendedBoqa);
     }
 
     @Override

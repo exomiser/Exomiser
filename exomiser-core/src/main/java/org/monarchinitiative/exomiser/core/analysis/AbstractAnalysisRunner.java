@@ -66,7 +66,7 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
     private static final Logger logger = LoggerFactory.getLogger(AbstractAnalysisRunner.class);
 
     private final GenomeAnalysisService genomeAnalysisService;
-    private final PostScoringBlendedBoqaSupport postScoringBlendedBoqaSupport;
+    private final BlendedBoqa blendedBoqa;
 
     protected final VariantFilterRunner variantFilterRunner;
     private final GeneFilterRunner geneFilterRunner;
@@ -77,11 +77,11 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
 
     protected AbstractAnalysisRunner(GenomeAnalysisService genomeAnalysisService, VariantFilterRunner variantFilterRunner,
                                      GeneFilterRunner geneFilterRunner,
-                                     PostScoringBlendedBoqaSupport postScoringBlendedBoqaSupport) {
+                                     BlendedBoqa blendedBoqa) {
         this.genomeAnalysisService = genomeAnalysisService;
         this.variantFilterRunner = variantFilterRunner;
         this.geneFilterRunner = geneFilterRunner;
-        this.postScoringBlendedBoqaSupport = postScoringBlendedBoqaSupport;
+        this.blendedBoqa = blendedBoqa;
     }
 
     @Override
@@ -155,7 +155,10 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
         List<Gene> genes = geneScorer.scoreGenes(genesToScore);
         logger.info("Length of List<Gene>: {}", genes.size());
 
-        writePostScoringBlendedBoqaResults(analysis, sample, genes);
+        // TODO: Ask Jules. This void function has as a side effect writing blended BOQA results to some file
+        //  it should probably hand off results to AnalysisResults somehow...?
+        runBlendedBoqa(analysis, sample, genes);
+
         List<VariantEvaluation> variants = variantsLoaded ? getFinalVariantList(variantEvaluations) : List.of();
 
         logger.info("Analysed sample {} with {} genes containing {} filtered variants", probandIdentifier, genes.size(), variants.size());
@@ -406,11 +409,11 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
         prioritiser.prioritizeGenes(hpoIds, genes);
     }
 
-    private void writePostScoringBlendedBoqaResults(Analysis analysis, Sample sample, List<Gene> genes) {
+    private void runBlendedBoqa(Analysis analysis, Sample sample, List<Gene> genes) {
         if (!analysis.postScoringBlendedBoqa()) {
             return;
         }
-        if (postScoringBlendedBoqaSupport == null) {
+        if (blendedBoqa == null) {
             throw new IllegalStateException("Post-scoring blended BOQA support has not been configured");
         }
 
@@ -419,14 +422,17 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
 
         PatientData patientData = PatientData.fromObservedHpoTermList(sample.probandSampleName(), sample.hpoIds());
         BoqaBlendedExomiserAnalyser analyser = new BoqaBlendedExomiserAnalyser(
-                postScoringBlendedBoqaSupport.hpo(), postScoringBlendedBoqaSupport.hpoDiseases());
+                blendedBoqa.hpo(), blendedBoqa.hpoDiseases());
         List<CandidateResult> candidateResults = analyser.computeBlendedBoqaResults(patientData, targetDiseases);
 
         logger.info("Post-scoring blended BOQA: {} candidate results", candidateResults.size());
         PatientAnalysisResult patientAnalysisResult = new PatientAnalysisResult(patientData, candidateResults);
+
+        // TODO the code below writes the blended BOQA results to a hidden directory in the user's home.
+        //  This should really be collected in an AnalysisResult, probably
         Path outputDir = Path.of(System.getProperty("user.home"))
                 .resolve(".boqa_exomiser_run")
-                // TODO this is a hack to have different runs!
+                // TODO this is a hack to name different runs from the terminal
                 .resolve(System.getenv("EXOBOQA_RUN_ID"))
                 .resolve("single_result_files");
 
@@ -451,7 +457,7 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
         List<TargetDisease.PhenotypeAndGene> targetDiseases = new ArrayList<>();
 
         for (Gene gene : genes) {
-            for (var disease : postScoringBlendedBoqaSupport.priorityService()
+            for (var disease : blendedBoqa.priorityService()
                     .getDiseaseDataAssociatedWithGeneId(gene.entrezGeneId())) {
 
                 // TODO is this OK?
@@ -475,6 +481,7 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
                             gene,
                             disease.inheritanceMode(),
                             modeOfInheritance)
+                            // TODO should this be a configurable parameter?
                             || variantScore < 0.9) {
                         continue;
                     }
