@@ -105,6 +105,11 @@ public class AnalysisProtoBuilder implements FluentAnalysisBuilder<AnalysisProto
         return this;
     }
 
+    public AnalysisProtoBuilder blendedBoqa(boolean blendedBoqa) {
+        builder.setBlendedBoqa(blendedBoqa);
+        return this;
+    }
+
     private AnalysisProto.AnalysisStep.Builder stepBuilder() {
         return AnalysisProto.AnalysisStep.newBuilder();
     }
@@ -286,6 +291,12 @@ public class AnalysisProtoBuilder implements FluentAnalysisBuilder<AnalysisProto
     public AnalysisProtoBuilder addExomeWalkerPrioritiser(List<Integer> seedGenes) {
         builder.addSteps(stepBuilder()
                 .setExomeWalkerPrioritiser(PrioritisersProto.ExomeWalkerPrioritiser.newBuilder().addAllSeedGeneIds(seedGenes)));
+        return this;
+    }
+
+    @Override
+    public AnalysisProtoBuilder addBoqaPrioritiser() {
+        builder.addSteps(stepBuilder().setBoqaPrioritiser(PrioritisersProto.BoqaPrioritiser.getDefaultInstance()));
         return this;
     }
 

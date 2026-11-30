@@ -39,4 +39,6 @@ public interface DiseaseDao {
     Set<String> getHpoIdsForDiseaseId(String diseaseId);
 
     List<Disease> getDiseaseDataAssociatedWithGeneId(int geneId);
+
+    List<Disease> getAllDiseases();
 }

@@ -102,6 +102,11 @@ public class AnalysisBuilder implements FluentAnalysisBuilder<Analysis> {
         return this;
     }
 
+    public AnalysisBuilder blendedBoqa(boolean blendedBoqa) {
+        builder.blendedBoqa(blendedBoqa);
+        return this;
+    }
+
     //Filters
 
     /**
@@ -250,6 +255,12 @@ public class AnalysisBuilder implements FluentAnalysisBuilder<Analysis> {
             throw new IllegalArgumentException("seedGenes not defined. Define some ENTREZ gene identifiers before adding ExomeWalker prioritier");
         }
         analysisSteps.add(priorityFactory.makeExomeWalkerPrioritiser(seedGenes));
+        return this;
+    }
+
+    @Override
+    public AnalysisBuilder addBoqaPrioritiser() {
+        analysisSteps.add(priorityFactory.makeBoqaPrioritiser());
         return this;
     }
 

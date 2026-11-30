@@ -185,7 +185,8 @@ public class JobParser {
                 .inheritanceModes(inheritanceModeOptions)
                 .analysisMode(parseAnalysisMode(protoAnalysis.getAnalysisMode()))
                 .frequencySources(frequencySources)
-                .pathogenicitySources(pathogenicitySources);
+                .pathogenicitySources(pathogenicitySources)
+                .blendedBoqa(protoAnalysis.getBlendedBoqa());
 
         for (AnalysisProto.AnalysisStep analysisStep : protoAnalysis.getStepsList()) {
             addAnalysisStep(analysisBuilder, inheritanceModeOptions, frequencySources, pathogenicitySources, analysisStep);
@@ -296,6 +297,8 @@ public class JobParser {
             analysisBuilder.addPhenixPrioritiser();
         } else if (protoAnalysisStep.hasExomeWalkerPrioritiser()) {
             analysisBuilder.addExomeWalkerPrioritiser(protoAnalysisStep.getExomeWalkerPrioritiser().getSeedGeneIdsList());
+        } else if (protoAnalysisStep.hasBoqaPrioritiser()) {
+            analysisBuilder.addBoqaPrioritiser();
         }
     }
 

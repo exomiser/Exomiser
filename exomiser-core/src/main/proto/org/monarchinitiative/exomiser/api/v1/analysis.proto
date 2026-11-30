@@ -40,6 +40,7 @@ message Analysis {
     repeated string frequency_sources = 8;
     repeated string pathogenicity_sources = 9;
     repeated AnalysisStep steps = 10;
+    bool blended_boqa = 11;
 }
 
 enum InheritanceMode {
@@ -74,7 +75,7 @@ message AnalysisStep {
         PhenixPrioritiser phenix_prioritiser = 14;
         PriorityScoreFilter priority_score_filter = 15;
         ExomeWalkerPrioritiser exome_walker_prioritiser = 16;
+        BoqaPrioritiser boqa_prioritiser = 18;
     }
 }
-
 

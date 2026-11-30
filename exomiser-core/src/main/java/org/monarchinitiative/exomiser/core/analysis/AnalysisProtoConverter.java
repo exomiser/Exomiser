@@ -45,6 +45,7 @@ public class AnalysisProtoConverter implements ProtoConverter<Analysis, Analysis
                 .putAllInheritanceModes(analysis.inheritanceModeOptions().getMaxFreqs().entrySet().stream().collect(Collectors.toMap(subModeOfInheritanceFloatEntry -> subModeOfInheritanceFloatEntry.getKey().toString(), Map.Entry::getValue)))
                 .addAllFrequencySources(analysis.frequencySources().stream().map(Objects::toString).toList())
                 .addAllPathogenicitySources(analysis.pathogenicitySources().stream().map(Objects::toString).toList())
+                .setBlendedBoqa(analysis.blendedBoqa())
                 .addAllSteps(analysis.analysisSteps().stream().map(analysisStepToProto()).filter(Objects::nonNull).toList())
                 .build();
     }
@@ -148,6 +149,11 @@ public class AnalysisProtoConverter implements ProtoConverter<Analysis, Analysis
         if (analysisStep instanceof ExomeWalkerPriority exomeWalkerPriority) {
             return stepBuilder
                     .setExomeWalkerPrioritiser(PrioritisersProto.ExomeWalkerPrioritiser.newBuilder().addAllSeedGeneIds(exomeWalkerPriority.getSeedGenes()))
+                    .build();
+        }
+        if (analysisStep instanceof BoqaPrioritiser boqaPrioritiser) {
+            return stepBuilder
+                    .setBoqaPrioritiser(PrioritisersProto.BoqaPrioritiser.newBuilder())
                     .build();
         }
         return null;

@@ -20,6 +20,7 @@
 
 package org.monarchinitiative.exomiser.core.analysis;
 
+import de.charite.compbio.jannovar.mendel.ModeOfInheritance;
 import org.monarchinitiative.exomiser.core.analysis.sample.PedigreeSampleValidator;
 import org.monarchinitiative.exomiser.core.analysis.sample.Sample;
 import org.monarchinitiative.exomiser.core.analysis.score.*;
@@ -30,10 +31,20 @@ import org.monarchinitiative.exomiser.core.model.*;
 import org.monarchinitiative.exomiser.core.pedigree.Pedigree;
 import org.monarchinitiative.exomiser.core.prioritisers.Prioritiser;
 import org.monarchinitiative.exomiser.core.prioritisers.PriorityType;
+import org.monarchinitiative.exomiser.core.prioritisers.model.InheritanceMode;
+import org.monarchinitiative.phenol.ontology.data.TermId;
+import org.p2gx.boqa.core.PatientData;
+import org.p2gx.boqa.core.analysis.BoqaBlendedExomiserAnalyser;
+import org.p2gx.boqa.core.analysis.CandidateResult;
+import org.p2gx.boqa.core.analysis.PatientAnalysisResult;
+import org.p2gx.boqa.core.diseases.TargetDisease;
+import org.p2gx.boqa.core.output.JsonResultWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
@@ -45,6 +56,7 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.toConcurrentMap;
+import static java.util.stream.Collectors.toSet;
 
 /**
  * @author Jules Jacobsen <jules.jacobsen@sanger.ac.uk>
@@ -54,15 +66,22 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
     private static final Logger logger = LoggerFactory.getLogger(AbstractAnalysisRunner.class);
 
     private final GenomeAnalysisService genomeAnalysisService;
+    private final BlendedBoqa blendedBoqa;
 
     protected final VariantFilterRunner variantFilterRunner;
     private final GeneFilterRunner geneFilterRunner;
 
     protected AbstractAnalysisRunner(GenomeAnalysisService genomeAnalysisService, VariantFilterRunner variantFilterRunner, GeneFilterRunner geneFilterRunner) {
-        this.genomeAnalysisService = genomeAnalysisService;
+        this(genomeAnalysisService, variantFilterRunner, geneFilterRunner, null);
+    }
 
+    protected AbstractAnalysisRunner(GenomeAnalysisService genomeAnalysisService, VariantFilterRunner variantFilterRunner,
+                                     GeneFilterRunner geneFilterRunner,
+                                     BlendedBoqa blendedBoqa) {
+        this.genomeAnalysisService = genomeAnalysisService;
         this.variantFilterRunner = variantFilterRunner;
         this.geneFilterRunner = geneFilterRunner;
+        this.blendedBoqa = blendedBoqa;
     }
 
     @Override
@@ -134,6 +153,12 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
 
         logger.info("Scoring genes");
         List<Gene> genes = geneScorer.scoreGenes(genesToScore);
+        logger.info("Length of List<Gene>: {}", genes.size());
+
+        // TODO: Ask Jules. This void function has as a side effect writing blended BOQA results to some file
+        //  it should probably hand off results to AnalysisResults somehow...?
+        runBlendedBoqa(analysis, sample, genes);
+
         List<VariantEvaluation> variants = variantsLoaded ? getFinalVariantList(variantEvaluations) : List.of();
 
         logger.info("Analysed sample {} with {} genes containing {} filtered variants", probandIdentifier, genes.size(), variants.size());
@@ -224,16 +249,16 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
         // this can be done using parallel which dramatically reduces runtime at the expense of RAM and
         //  inability to scale past one job running on one machine
         try (Stream<VariantEvaluation> variantStream = variantFactory.createVariantEvaluations()) {
-                    filteredVariants = variantStream
+            filteredVariants = variantStream
 //                        .parallel()
-                        .peek(variantLogger.logLoadedAndPassedVariants())
-                        .filter(isObservedInProband(probandIdentifier))
-                        .map(geneReassigner::reassignRegulatoryAndNonCodingVariantAnnotations)
-                        .map(flagWhiteListedVariants())
-                        .filter(isAssociatedWithKnownGene(allGenes))
-                        .filter(runVariantFilters(variantFilters))
-                        .peek(variantLogger.countPassedVariant())
-                        .toList();
+                    .peek(variantLogger.logLoadedAndPassedVariants())
+                    .filter(isObservedInProband(probandIdentifier))
+                    .map(geneReassigner::reassignRegulatoryAndNonCodingVariantAnnotations)
+                    .map(flagWhiteListedVariants())
+                    .filter(isAssociatedWithKnownGene(allGenes))
+                    .filter(runVariantFilters(variantFilters))
+                    .peek(variantLogger.countPassedVariant())
+                    .toList();
         }
         variantLogger.logResults();
         return filteredVariants;
@@ -382,6 +407,107 @@ abstract class AbstractAnalysisRunner implements AnalysisRunner {
     private void runPrioritiserStep(Prioritiser<?> prioritiser, List<String> hpoIds, List<Gene> genes) {
         logger.info("Running Prioritiser: {}", prioritiser);
         prioritiser.prioritizeGenes(hpoIds, genes);
+    }
+
+    private void runBlendedBoqa(Analysis analysis, Sample sample, List<Gene> genes) {
+        if (!analysis.blendedBoqa()) {
+            return;
+        }
+        if (blendedBoqa == null) {
+            throw new IllegalStateException("Post-scoring blended BOQA support has not been configured");
+        }
+
+        List<TargetDisease.PhenotypeAndGene> targetDiseases = getBlendedBoqaTargetDiseases(genes);
+        logger.info("Post-scoring blended BOQA: {} target diseases from {} scored genes", targetDiseases.size(), genes.size());
+
+        PatientData patientData = PatientData.fromObservedHpoTermList(sample.probandSampleName(), sample.hpoIds());
+        BoqaBlendedExomiserAnalyser analyser = new BoqaBlendedExomiserAnalyser(
+                blendedBoqa.hpo(), blendedBoqa.hpoDiseases());
+        List<CandidateResult> candidateResults = analyser.computeBlendedBoqaResults(patientData, targetDiseases);
+
+        logger.info("Post-scoring blended BOQA: {} candidate results", candidateResults.size());
+        PatientAnalysisResult patientAnalysisResult = new PatientAnalysisResult(patientData, candidateResults);
+
+        // TODO the code below writes the blended BOQA results to a hidden directory in the user's home.
+        //  This should really be collected in an AnalysisResult, probably
+        Path outputDir = Path.of(System.getProperty("user.home"))
+                .resolve(".boqa_exomiser_run")
+                // TODO this is a hack to name different runs from the terminal
+                .resolve(System.getenv("EXOBOQA_RUN_ID"))
+                .resolve("single_result_files");
+
+        Path outputFile = outputDir.resolve(patientData.getID() + "_post_scoring.json");
+
+        try {
+            Files.createDirectories(outputDir);
+            new JsonResultWriter().writeResults(
+                    List.of(patientAnalysisResult),
+                    null,
+                    null,
+                    null,
+                    null,
+                    outputFile,
+                    false);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to write results to " + outputFile, e);
+        }
+    }
+
+    private List<TargetDisease.PhenotypeAndGene> getBlendedBoqaTargetDiseases(List<Gene> genes) {
+        List<TargetDisease.PhenotypeAndGene> targetDiseases = new ArrayList<>();
+
+        for (Gene gene : genes) {
+            for (var disease : blendedBoqa.priorityService()
+                    .getDiseaseDataAssociatedWithGeneId(gene.entrezGeneId())) {
+
+                // TODO is this OK?
+                if (!disease.diseaseId().startsWith("OMIM")){
+                    continue;
+                }
+
+                for (ModeOfInheritance modeOfInheritance : disease.inheritanceMode().toModeOfInheritance()) {
+
+                    var geneScore = gene.geneScoreForMode(modeOfInheritance);
+                    double variantScore = geneScore.variantScore();
+
+                    logger.debug(
+                            "BLENDED BOQA GENE: {} MOI: {} variantScore: {}",
+                            gene.geneSymbol(),
+                            modeOfInheritance,
+                            variantScore
+                    );
+
+                    if (!geneCompatibleWithInheritanceMode(
+                            gene,
+                            disease.inheritanceMode(),
+                            modeOfInheritance)
+                            // TODO should this be a configurable parameter?
+                            || variantScore < 0.9) {
+                        continue;
+                    }
+
+                    targetDiseases.add(new TargetDisease.PhenotypeAndGene(
+                            disease.diseaseId(),
+                            disease.diseaseName(),
+                            gene.geneId(),
+                            gene.geneSymbol(),
+                            disease.phenotypeIds().stream()
+                                    .map(TermId::of)
+                                    .collect(toSet())));
+                }
+            }
+        }
+        return targetDiseases;
+    }
+
+
+
+    private boolean geneCompatibleWithInheritanceMode(Gene gene, InheritanceMode inheritanceMode,
+                                                      ModeOfInheritance currentMode) {
+        if (gene.compatibleInheritanceModes().isEmpty() || inheritanceMode == InheritanceMode.UNKNOWN) {
+            return true;
+        }
+        return gene.isCompatibleWith(currentMode) && inheritanceMode.isCompatibleWith(currentMode);
     }
 
     /**
