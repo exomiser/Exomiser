@@ -294,6 +294,12 @@ public class AnalysisProtoBuilder implements FluentAnalysisBuilder<AnalysisProto
         return this;
     }
 
+    @Override
+    public AnalysisProtoBuilder addBoqaPrioritiser() {
+        builder.addSteps(stepBuilder().setBoqaPrioritiser(PrioritisersProto.BoqaPrioritiser.getDefaultInstance()));
+        return this;
+    }
+
     public AnalysisProtoBuilder addAnalysisStep(AnalysisProto.AnalysisStep analysisStep) {
         builder.addSteps(analysisStep);
         return this;

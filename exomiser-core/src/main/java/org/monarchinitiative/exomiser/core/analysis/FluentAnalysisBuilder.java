@@ -123,4 +123,5 @@ interface FluentAnalysisBuilder<R> {
 
     public FluentAnalysisBuilder<R> addExomeWalkerPrioritiser(List<Integer> seedGenes);
 
+    public FluentAnalysisBuilder addBoqaPrioritiser();
 }

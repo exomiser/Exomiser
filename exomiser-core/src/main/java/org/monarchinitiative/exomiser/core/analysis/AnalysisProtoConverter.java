@@ -151,6 +151,11 @@ public class AnalysisProtoConverter implements ProtoConverter<Analysis, Analysis
                     .setExomeWalkerPrioritiser(PrioritisersProto.ExomeWalkerPrioritiser.newBuilder().addAllSeedGeneIds(exomeWalkerPriority.getSeedGenes()))
                     .build();
         }
+        if (analysisStep instanceof BoqaPrioritiser boqaPrioritiser) {
+            return stepBuilder
+                    .setBoqaPrioritiser(PrioritisersProto.BoqaPrioritiser.newBuilder())
+                    .build();
+        }
         return null;
     }
 

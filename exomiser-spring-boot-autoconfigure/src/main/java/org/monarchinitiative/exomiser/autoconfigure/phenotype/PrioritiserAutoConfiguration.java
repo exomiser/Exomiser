@@ -164,7 +164,7 @@ public class PrioritiserAutoConfiguration {
     @Bean
     @Lazy
     HpoDiseases hpoDiseases(Ontology hpOntology) {
-         Path hpoaFilePath = phenotypeDataDirectory().resolve("phenotype.hpoa");
+        Path hpoaFilePath = phenotypeDataDirectory().resolve("phenotype.hpoa");
         logger.debug("Importing disease phenotype associations from file: {} ...", hpoaFilePath);
         try {
             //diseaseData = DiseaseDataParser.parseDiseaseDataFromHpoa(hpoaFilePath);
@@ -178,9 +178,8 @@ public class PrioritiserAutoConfiguration {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
-        
-    }
 
+    }
 
     /**
      * This needs a lot of RAM and is slow to create from the randomWalkFile, so

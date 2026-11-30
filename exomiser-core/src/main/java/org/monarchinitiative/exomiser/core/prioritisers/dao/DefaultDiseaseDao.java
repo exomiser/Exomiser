@@ -90,6 +90,26 @@ public class DefaultDiseaseDao implements DiseaseDao {
         return jdbcTemplate.query(query, diseaseRowMapper, geneId);
     }
 
+    @Cacheable(value = "geneDiseaseAssociations")
+    @Override
+    public List<Disease> getAllDiseases() {
+        String query = """
+                SELECT\
+                 gene_id AS entrez_id\
+                , symbol AS human_gene_symbol\
+                , d.disease_id AS disease_id\
+                , d.diseasename AS disease_name\
+                , d.type AS disease_type\
+                , d.inheritance AS inheritance_code\
+                , hp_id AS pheno_ids \
+                FROM entrez2sym e, disease_hp dhp, disease d \
+                WHERE dhp.disease_id = d.disease_id \
+                AND e.entrezid = d.gene_id \
+                AND d.type in ('D', 'C', 'S', '?')""";
+
+        return jdbcTemplate.query(query, diseaseRowMapper);
+    }
+
     private final RowMapper<Disease> diseaseRowMapper = (ResultSet rs, int rowNum) -> {
         List<String> phenotypes = List.of(rs.getString("pheno_ids").split(","));
         return Disease.builder()
